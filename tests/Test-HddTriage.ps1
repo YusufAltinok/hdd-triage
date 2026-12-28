@@ -1,12 +1,14 @@
 <#
 .SYNOPSIS
-    Non-destructive automated verification suite for hdd-triage.ps1.
-    Tests PowerShell AST syntax, Win32 C# compilation, safe-range math, and HTML output.
+    Non-destructive automated verification suite for hdd-triage.
+    Tests PowerShell AST syntax across all modules, Win32 C# compilation,
+    safe-range math, and HTML output.
 #>
 $ErrorActionPreference = 'Stop'
 
 $repoRoot   = Split-Path -Parent $PSScriptRoot
 $scriptPath = Join-Path $repoRoot 'hdd-triage.ps1'
+$srcDir     = Join-Path $repoRoot 'src'
 
 $passed = 0
 $failed = 0
@@ -24,17 +26,28 @@ function Assert-True {
 
 Write-Host "=== hdd-triage Automated Verification Suite ===" -ForegroundColor Cyan
 
-# 1. PowerShell AST syntax check
-$parseErrors = $null
-$null = [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$null, [ref]$parseErrors)
-Assert-True -Name "PowerShell AST parses with 0 syntax errors" -Condition ($parseErrors.Count -eq 0) -Detail ($parseErrors | Out-String)
+# 1. PowerShell AST syntax check across entrypoint and all src/ modules
+$allPs1 = @($scriptPath) + @(Get-ChildItem -LiteralPath $srcDir -Filter '*.ps1' | Sort-Object Name | ForEach-Object { $_.FullName })
+$totalParseErrors = 0
+$errSummary = ''
+foreach ($f in $allPs1) {
+    $errs = $null
+    $null = [System.Management.Automation.Language.Parser]::ParseFile($f, [ref]$null, [ref]$errs)
+    if ($errs.Count -gt 0) {
+        $totalParseErrors += $errs.Count
+        $errSummary += "[$f]: " + ($errs | Out-String)
+    }
+}
+Assert-True -Name ("PowerShell AST parses with 0 errors across all {0} files" -f $allPs1.Count) -Condition ($totalParseErrors -eq 0 -and $allPs1.Count -eq 7) -Detail $errSummary
 
-# 2. Dot-source functions without invoking main entrypoint
+# 2. Dot-source entrypoint and verify modular loading
 . $scriptPath
-Assert-True -Name "Dot-sourcing exposes core functions cleanly" -Condition (
+Assert-True -Name "Dot-sourcing hdd-triage.ps1 loads all modular functions cleanly" -Condition (
     (Get-Command Find-OptimalSafeRange -ErrorAction SilentlyContinue) -ne $null -and
     (Get-Command Get-AutoCellSizeMB -ErrorAction SilentlyContinue) -ne $null -and
-    (Get-Command New-SurfaceMapHtml -ErrorAction SilentlyContinue) -ne $null
+    (Get-Command New-SurfaceMapHtml -ErrorAction SilentlyContinue) -ne $null -and
+    (Get-Command Invoke-SurfaceTriage -ErrorAction SilentlyContinue) -ne $null -and
+    (Get-Command Invoke-QuarantinePartition -ErrorAction SilentlyContinue) -ne $null
 )
 
 # 3. Embedded Win32 C# RawDiskReader compilation & VirtualAlloc/Dispose check
@@ -50,7 +63,6 @@ Assert-True -Name "Auto cell size for 931 GiB = 64 MiB"  -Condition ((Get-AutoCe
 Assert-True -Name "Auto cell size for 2000 GiB = 128 MiB" -Condition ((Get-AutoCellSizeMB -SpanGiB 2000) -eq 128)
 Assert-True -Name "Auto cell size for 4000 GiB = 256 MiB" -Condition ((Get-AutoCellSizeMB -SpanGiB 4000) -eq 256)
 
-# Helper to create synthetic scan rows
 function New-SyntheticRows {
     param([int]$TotalGiB, [hashtable]$Faults = @{})
     $list = [System.Collections.Generic.List[object]]::new()
@@ -110,7 +122,7 @@ Assert-True -Name "Topology C (Tail crater): Recommends 0-170 GiB" -Condition (
     $tC.RecommendedSegment.StartGiB -eq 0 -and $tC.RecommendedSegment.EndGiB -eq 170
 )
 
-# 8. Topology D: Middle split (crater at 100 GiB on 300 GiB disk -> 2 segments: 111-300 [189 GiB] & 0-90 [90 GiB])
+# 8. Topology D: Middle split (crater at 100 GiB on 300 GiB disk -> 2 segments: 111-300 & 0-90)
 $faultsD = @{ 100 = @{ Bad = 1; Crit = 0; Weak = 0; MaxMs = 999.0 } }
 $rowsD = New-SyntheticRows -TotalGiB 300 -Faults $faultsD
 $tD = Find-OptimalSafeRange -Rows $rowsD -BufferGiB 10
