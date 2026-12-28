@@ -6,6 +6,8 @@
 
 A Windows PowerShell tool that checks old mechanical hard drives (HDDs) for slow or bad sectors, builds an interactive HTML map, and helps you isolate damaged areas by leaving them unallocated.
 
+![hdd-triage interactive HTML5 surface latency map example](docs/surface-map-example.png)
+
 ---
 
 ## Why this exists
@@ -121,6 +123,8 @@ hdd-triage/
 │   ├── TriageMath.ps1        # Damaged-belt clustering and safe range math
 │   ├── HtmlReport.ps1        # Offline HTML5 Canvas map generator
 │   └── Quarantine.ps1        # Confirmation-locked GPT partitioning & formatting
+├── docs/
+│   └── surface-map-example.png
 ├── tests/
 │   └── Test-HddTriage.ps1    # Non-destructive automated test suite
 ├── LICENSE
@@ -168,6 +172,8 @@ MIT — see [LICENSE](LICENSE).
 [English](#english) | **Türkçe**
 
 Eski mekanik harddisklerde (HDD) yavaşlayan veya bozulan sektörleri tespit eden, görsel HTML harita çıkaran ve hasarlı bölgeleri ayrılmamış (*unallocated*) alanda bırakarak sağlam kısmı kullanıma açan Windows PowerShell aracı.
+
+![hdd-triage örnek HTML5 yüzey gecikme haritası](docs/surface-map-example.png)
 
 ---
 
@@ -284,6 +290,8 @@ hdd-triage/
 │   ├── TriageMath.ps1        # Hasarlı kuşak birleştirme ve sağlam aralık hesabı
 │   ├── HtmlReport.ps1        # Çevrimdışı HTML5 Canvas harita üreticisi
 │   └── Quarantine.ps1        # Onay kilitli GPT bölümleme ve NTFS biçimlendirme
+├── docs/
+│   └── surface-map-example.png
 ├── tests/
 │   └── Test-HddTriage.ps1    # Diske dokunmayan otomatik test paketi
 ├── LICENSE

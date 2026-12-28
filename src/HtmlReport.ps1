@@ -50,7 +50,7 @@ function New-SurfaceMapHtml {
   button { background: #1e293b; color: var(--text); border: 1px solid #334155; border-radius: 6px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; }
   button.active, button:hover { background: #0284c7; border-color: #38bdf8; color: #fff; }
   .map-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; overflow-x: auto; }
-  canvas { display: block; cursor: crosshair; image-rendering: pixelated; }
+  canvas { display: block; margin: 0 auto; cursor: crosshair; image-rendering: pixelated; }
   #tip { position: fixed; pointer-events: none; display: none; background: #020617; border: 1px solid #475569; color: #f8fafc; padding: 9px 11px; border-radius: 7px; font-size: 12px; z-index: 99; box-shadow: 0 10px 26px rgba(0,0,0,0.6); max-width: 300px; }
 </style>
 </head>
@@ -128,11 +128,12 @@ const smartInfo = report.SmartAfter && report.SmartAfter.Available
   ? ((report.SmartAfter.Temperature ?? '-') + ' \u00B0C / ' + (report.SmartAfter.PowerOnHours ?? '-') + ' h')
   : 'N/A';
 
+const fmtBlocks = (n) => n + (n === 1 ? ' block' : ' blocks');
 [
   { l: 'Healthy Surface (<75 ms)', v: healthyPct + '% (' + (counts.EXCELLENT + counts.NORMAL) + ')', c: '#22c55e' },
-  { l: 'Slow / Retry (75-250 ms)', v: counts.WEAK_SLOW + ' blocks', c: '#eab308' },
-  { l: 'Critical Slow (>250 ms)', v: counts.CRITICAL_SLOW + ' blocks', c: '#f97316' },
-  { l: 'Bad / Crater Skipped', v: (counts.BAD + counts.CRATER_SKIPPED) + ' blocks', c: '#ef4444' },
+  { l: 'Slow / Retry (75-250 ms)', v: fmtBlocks(counts.WEAK_SLOW), c: '#eab308' },
+  { l: 'Critical Slow (>250 ms)', v: fmtBlocks(counts.CRITICAL_SLOW), c: '#f97316' },
+  { l: 'Bad / Crater Skipped', v: fmtBlocks(counts.BAD + counts.CRATER_SKIPPED), c: '#ef4444' },
   { l: 'S.M.A.R.T. Temp / Hours', v: smartInfo, c: '#38bdf8' }
 ].forEach(k => {
   const d = document.createElement('div');
